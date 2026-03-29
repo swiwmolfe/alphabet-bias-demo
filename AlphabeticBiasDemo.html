@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Selection Exercise</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f9fafb; color: #333; }
+  .container { max-width: 820px; margin: 0 auto; padding: 20px; }
+  .hidden { display: none !important; }
+  button { font-family: Arial, sans-serif; }
+
+  /* Landing */
+  .landing { text-align: center; padding: 60px 20px; }
+  .landing h1 { font-size: 28px; color: #1a365d; margin-bottom: 8px; }
+  .landing .desc { color: #555; font-size: 16px; margin-bottom: 32px; line-height: 1.6; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .landing .hint { color: #888; font-size: 14px; margin-bottom: 32px; }
+  .btn-start { padding: 14px 48px; font-size: 18px; background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .btn-start:hover { background: #1d4ed8; }
+  .meta-links { margin-top: 20px; color: #888; font-size: 13px; }
+  .meta-links button { background: none; border: none; cursor: pointer; text-decoration: underline; font-size: 13px; }
+  .meta-links .view { color: #2563eb; }
+  .meta-links .reset-all { color: #e53e3e; }
+
+  /* Tabs */
+  .tab-bar { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; align-items: flex-end; }
+  .tab-btn { padding: 10px 24px; font-size: 15px; border: none; background: transparent; cursor: pointer; margin-bottom: -2px; border-bottom: 3px solid transparent; color: #666; }
+  .tab-btn.active { font-weight: 700; color: #2563eb; border-bottom-color: #2563eb; }
+  .tab-spacer { flex: 1; }
+  .btn-next { padding: 8px 16px; font-size: 13px; background: #f7fafc; border: 1px solid #cbd5e0; border-radius: 6px; cursor: pointer; color: #555; margin-bottom: 4px; }
+  .btn-next:hover { background: #edf2f7; }
+
+  /* Selection */
+  .order-badge { font-size: 13px; color: #888; padding: 3px 10px; border-radius: 12px; font-weight: 500; }
+  .order-badge.alpha { background: #dbeafe; }
+  .order-badge.rand { background: #fef3c7; }
+  .counter { font-size: 14px; font-weight: 600; }
+  .counter.ok { color: #38a169; }
+  .counter.need { color: #e53e3e; }
+  .stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .stock-btn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; transition: all 0.15s; }
+  .stock-btn:hover:not(.disabled) { border-color: #93c5fd; }
+  .stock-btn.selected { border: 2px solid #2563eb; background: #eff6ff; }
+  .stock-btn.disabled { cursor: default; }
+  .stock-btn.disabled:not(.selected) { opacity: 0.4; background: #f9f9f9; }
+  .stock-btn .ticker { font-weight: 700; font-size: 15px; color: #1a365d; min-width: 48px; }
+  .stock-btn .name { font-size: 13px; color: #666; }
+  .submit-area { text-align: center; margin-top: 20px; }
+  .btn-submit { padding: 12px 40px; font-size: 16px; font-weight: 600; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+  .btn-submit.ready { background: #2563eb; }
+  .btn-submit.ready:hover { background: #1d4ed8; }
+  .btn-submit.wait { background: #cbd5e0; cursor: not-allowed; }
+  .submitted-msg { color: #38a169; font-weight: 600; }
+
+  /* Results */
+  .stat-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .stat-card { border-radius: 10px; padding: 16px; text-align: center; }
+  .stat-card.alpha { background: #f0f7ff; }
+  .stat-card.rand { background: #fffbeb; }
+  .stat-card .label { font-size: 13px; color: #555; margin-bottom: 4px; }
+  .stat-card .num { font-size: 28px; font-weight: 700; }
+  .stat-card .num.blue { color: #2563eb; }
+  .stat-card .num.amber { color: #d97706; }
+  .stat-card .detail { font-size: 12px; color: #888; }
+  .chart-title { font-size: 16px; color: #1a365d; margin-bottom: 4px; font-weight: 700; }
+  .chart-subtitle { font-size: 12px; color: #888; margin-bottom: 16px; }
+  .charts { display: flex; gap: 32px; }
+  .chart-col { flex: 1; }
+  .chart-col-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .chart-col-label.blue { color: #2563eb; }
+  .chart-col-label.amber { color: #d97706; }
+  .bar-row { display: flex; align-items: center; margin-bottom: 4px; gap: 6px; }
+  .bar-label { font-size: 11px; font-weight: 600; color: #555; width: 30px; text-align: right; }
+  .bar-track { flex: 1; position: relative; height: 20px; background: #f1f5f9; border-radius: 4px; overflow: visible; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .bar-fill.blue { background: #dbeafe; border: 1px solid #2563eb; }
+  .bar-fill.amber { background: #fef3c7; border: 1px solid #d97706; }
+  .bar-expected { position: absolute; top: 0; height: 100%; border-left: 2px dashed #e53e3e; opacity: 0.6; }
+  .bar-stat { font-size: 11px; color: #555; width: 50px; text-align: right; }
+  .bar-stat .pct { color: #aaa; }
+  .insight-box { margin-top: 24px; padding: 16px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
+  .insight-box h3 { font-size: 14px; color: #1a365d; margin-bottom: 8px; }
+  .insight-box ul { font-size: 13px; color: #555; line-height: 1.7; padding-left: 20px; }
+  .note-box { margin-top: 16px; padding: 12px; background: #fefce8; border-radius: 8px; border: 1px solid #fde68a; font-size: 12px; color: #92400e; }
+  .empty-msg { text-align: center; color: #888; margin-top: 40px; }
+
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <!-- Landing Screen -->
+  <div id="landing" class="landing">
+    <h1>Stock Selection Exercise</h1>
+    <p class="desc">
+      You are an individual investor looking to build a portfolio.
+      You'll be shown a list of well-known stocks.
+      <strong>Select 5 to 8 stocks</strong> you'd like to trade.
+    </p>
+    <p class="hint">Don't overthink it &mdash; just pick the ones that catch your eye.</p>
+    <button class="btn-start" onclick="startNew()">Start</button>
+    <div id="meta-links" class="meta-links hidden"></div>
+  </div>
+
+  <!-- Main Screen -->
+  <div id="main" class="hidden">
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-select-btn" onclick="switchTab('select')">Stock Selection</button>
+      <button class="tab-btn" id="tab-results-btn" onclick="switchTab('results')">Results (0)</button>
+      <div class="tab-spacer"></div>
+      <button class="btn-next" onclick="nextStudent()">+ Next Student</button>
+    </div>
+
+    <!-- Select Tab -->
+    <div id="tab-select">
+      <div class="top-bar">
+        <div><span class="order-badge" id="order-badge"></span></div>
+        <span class="counter" id="counter"></span>
+      </div>
+      <div class="stock-grid" id="stock-grid"></div>
+      <div class="submit-area" id="submit-area"></div>
+    </div>
+
+    <!-- Results Tab -->
+    <div id="tab-results" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+const STOCKS = [
+  {t:"AAPL",n:"Apple Inc."},{t:"ABT",n:"Abbott Labs"},{t:"AMZN",n:"Amazon.com"},
+  {t:"BAC",n:"Bank of America"},{t:"BRK",n:"Berkshire Hathaway"},{t:"BMY",n:"Bristol-Myers Squibb"},
+  {t:"CAT",n:"Caterpillar Inc."},{t:"CSCO",n:"Cisco Systems"},{t:"CVX",n:"Chevron Corp."},
+  {t:"DIS",n:"Walt Disney Co."},{t:"DOW",n:"Dow Inc."},
+  {t:"EMR",n:"Emerson Electric"},{t:"EXC",n:"Exelon Corp."},
+  {t:"F",n:"Ford Motor Co."},{t:"FDX",n:"FedEx Corp."},
+  {t:"GE",n:"General Electric"},{t:"GILD",n:"Gilead Sciences"},
+  {t:"HD",n:"Home Depot"},{t:"HON",n:"Honeywell Intl."},
+  {t:"IBM",n:"IBM Corp."},{t:"INTC",n:"Intel Corp."},
+  {t:"JNJ",n:"Johnson & Johnson"},{t:"JPM",n:"JPMorgan Chase"},
+  {t:"KO",n:"Coca-Cola Co."},{t:"KHC",n:"Kraft Heinz"},
+  {t:"LMT",n:"Lockheed Martin"},{t:"LOW",n:"Lowe's Companies"},
+  {t:"MA",n:"Mastercard Inc."},{t:"MRK",n:"Merck & Co."},{t:"MSFT",n:"Microsoft Corp."},
+  {t:"NKE",n:"Nike Inc."},{t:"NOC",n:"Northrop Grumman"},
+  {t:"ORCL",n:"Oracle Corp."},{t:"OXY",n:"Occidental Petrol."},
+  {t:"PFE",n:"Pfizer Inc."},{t:"PG",n:"Procter & Gamble"},
+  {t:"QCOM",n:"Qualcomm Inc."},{t:"RTX",n:"RTX Corp."},
+  {t:"SBUX",n:"Starbucks Corp."},{t:"SO",n:"Southern Company"},
+  {t:"TGT",n:"Target Corp."},{t:"TXN",n:"Texas Instruments"},
+  {t:"UNH",n:"UnitedHealth Group"},{t:"UPS",n:"United Parcel Svc."},
+  {t:"V",n:"Visa Inc."},{t:"VZ",n:"Verizon Comm."},
+  {t:"WMT",n:"Walmart Inc."},{t:"WFC",n:"Wells Fargo"},
+  {t:"XOM",n:"Exxon Mobil"},{t:"XRAY",n:"Dentsply Sirona"},
+  {t:"YUM",n:"Yum! Brands"},{t:"ZTS",n:"Zoetis Inc."}
+];
+
+const BUCKETS = ["A-C","D-F","G-I","J-L","M-O","P-R","S-U","V-X","Y-Z"];
+
+function getBucket(ticker) {
+  const c = ticker[0];
+  if (c<="C") return "A-C"; if (c<="F") return "D-F"; if (c<="I") return "G-I";
+  if (c<="L") return "J-L"; if (c<="O") return "M-O"; if (c<="R") return "P-R";
+  if (c<="U") return "S-U"; if (c<="X") return "V-X"; return "Y-Z";
+}
+
+const available = {};
+BUCKETS.forEach(b => available[b] = 0);
+STOCKS.forEach(s => available[getBucket(s.t)]++);
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let allResults = [];
+let selected = [];
+let submitted = false;
+let isRandomized = false;
+let displayOrder = [];
+let currentTab = "select";
+
+function startNew() {
+  selected = [];
+  submitted = false;
+  isRandomized = Math.random() < 0.5;
+  displayOrder = isRandomized ? shuffle(STOCKS) : [...STOCKS];
+  currentTab = "select";
+  document.getElementById("landing").classList.add("hidden");
+  document.getElementById("main").classList.remove("hidden");
+  renderSelect();
+  switchTab("select");
+  updateResultsCount();
+}
+
+function nextStudent() {
+  document.getElementById("main").classList.add("hidden");
+  document.getElementById("landing").classList.remove("hidden");
+  updateMetaLinks();
+}
+
+function updateMetaLinks() {
+  const el = document.getElementById("meta-links");
+  if (allResults.length > 0) {
+    el.classList.remove("hidden");
+    el.innerHTML = allResults.length + " response" + (allResults.length > 1 ? "s" : "") + " collected &mdash; " +
+      '<button class="view" onclick="viewResults()">view results</button>' +
+      " | " +
+      '<button class="reset-all" onclick="resetAll()">reset all</button>';
+  } else {
+    el.classList.add("hidden");
+  }
+}
+
+function viewResults() {
+  document.getElementById("landing").classList.add("hidden");
+  document.getElementById("main").classList.remove("hidden");
+  switchTab("results");
+}
+
+function resetAll() {
+  allResults = [];
+  selected = [];
+  submitted = false;
+  updateMetaLinks();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById("tab-select").classList.toggle("hidden", tab !== "select");
+  document.getElementById("tab-results").classList.toggle("hidden", tab !== "results");
+  document.getElementById("tab-select-btn").classList.toggle("active", tab === "select");
+  document.getElementById("tab-results-btn").classList.toggle("active", tab === "results");
+  if (tab === "results") renderResults();
+}
+
+function updateResultsCount() {
+  document.getElementById("tab-results-btn").textContent = "Results (" + allResults.length + ")";
+}
+
+function toggleStock(ticker) {
+  if (submitted) return;
+  const idx = selected.indexOf(ticker);
+  if (idx >= 0) selected.splice(idx, 1);
+  else if (selected.length < 8) selected.push(ticker);
+  renderSelect();
+}
+
+function submitPicks() {
+  if (selected.length < 5) return;
+  submitted = true;
+  allResults.push({ selections: [...selected], group: isRandomized ? "random" : "alpha" });
+  updateResultsCount();
+  renderSelect();
+  switchTab("results");
+}
+
+function renderSelect() {
+  const badge = document.getElementById("order-badge");
+  badge.textContent = isRandomized ? "Randomized order" : "Alphabetical order";
+  badge.className = "order-badge " + (isRandomized ? "rand" : "alpha");
+
+  const counter = document.getElementById("counter");
+  counter.textContent = selected.length + "/8 selected" + (selected.length < 5 ? " (min 5)" : "");
+  counter.className = "counter " + (selected.length >= 5 ? "ok" : "need");
+
+  const grid = document.getElementById("stock-grid");
+  grid.innerHTML = "";
+  displayOrder.forEach(s => {
+    const btn = document.createElement("button");
+    const isSel = selected.includes(s.t);
+    btn.className = "stock-btn" + (isSel ? " selected" : "") + (submitted ? " disabled" : "");
+    btn.innerHTML = '<span class="ticker">' + s.t + '</span><span class="name">' + s.n + '</span>';
+    btn.onclick = () => toggleStock(s.t);
+    grid.appendChild(btn);
+  });
+
+  const area = document.getElementById("submit-area");
+  if (!submitted) {
+    const ok = selected.length >= 5;
+    area.innerHTML = '<button class="btn-submit ' + (ok ? "ready" : "wait") + '" onclick="submitPicks()"' +
+      (!ok ? " disabled" : "") + '>Submit Picks</button>';
+  } else {
+    area.innerHTML = '<p class="submitted-msg">Submitted! Check the Results tab.</p>';
+  }
+}
+
+function tally(results) {
+  const counts = {};
+  BUCKETS.forEach(b => counts[b] = 0);
+  results.forEach(r => r.selections.forEach(t => counts[getBucket(t)]++));
+  return counts;
+}
+
+function renderResults() {
+  const el = document.getElementById("tab-results");
+  if (allResults.length === 0) {
+    el.innerHTML = '<p class="empty-msg">No responses yet. Have students complete the selection first.</p>';
+    return;
+  }
+
+  const alphaR = allResults.filter(r => r.group === "alpha");
+  const randR = allResults.filter(r => r.group === "random");
+  const alphaC = tally(alphaR);
+  const randC = tally(randR);
+  const totalA = Object.values(alphaC).reduce((a,b) => a+b, 0);
+  const totalR = Object.values(randC).reduce((a,b) => a+b, 0);
+  const maxCount = Math.max(...Object.values(alphaC), ...Object.values(randC), 1);
+
+  function barChart(counts, total, colorClass) {
+    return BUCKETS.map(b => {
+      const count = counts[b];
+      const pct = total > 0 ? (count / total * 100).toFixed(0) : 0;
+      const w = (count / maxCount * 100).toFixed(1);
+      const expCount = total * (available[b] / STOCKS.length);
+      const expW = total > 0 ? (expCount / maxCount * 100).toFixed(1) : 0;
+      return '<div class="bar-row">' +
+        '<span class="bar-label">' + b + '</span>' +
+        '<div class="bar-track">' +
+          '<div class="bar-fill ' + colorClass + '" style="width:' + w + '%"></div>' +
+          (total > 0 ? '<div class="bar-expected" style="left:' + expW + '%"></div>' : '') +
+        '</div>' +
+        '<span class="bar-stat">' + count + ' <span class="pct">(' + pct + '%)</span></span>' +
+      '</div>';
+    }).join("");
+  }
+
+  el.innerHTML =
+    '<div class="stat-cards">' +
+      '<div class="stat-card alpha"><div class="label">Alphabetical Group</div><div class="num blue">' + alphaR.length + '</div><div class="detail">students (' + totalA + ' picks)</div></div>' +
+      '<div class="stat-card rand"><div class="label">Randomized Group</div><div class="num amber">' + randR.length + '</div><div class="detail">students (' + totalR + ' picks)</div></div>' +
+    '</div>' +
+    '<div class="chart-title">Pick Distribution by Ticker First Letter</div>' +
+    '<div class="chart-subtitle">Dashed line = expected even distribution (proportional to stocks available per bucket)</div>' +
+    '<div class="charts">' +
+      '<div class="chart-col"><div class="chart-col-label blue">Alphabetical Group</div>' + barChart(alphaC, totalA, "blue") + '</div>' +
+      '<div class="chart-col"><div class="chart-col-label amber">Randomized Group</div>' + barChart(randC, totalR, "amber") + '</div>' +
+    '</div>' +
+    '<div class="insight-box"><h3>What to look for:</h3><ul>' +
+      '<li>The <strong>Alphabetical Group</strong> typically over-selects A&ndash;C and D&ndash;F stocks (front of the list)</li>' +
+      '<li>The <strong>Randomized Group</strong> should show a more even distribution</li>' +
+      '<li>This demonstrates <em>satisficing</em> &mdash; choosing the first acceptable option rather than searching exhaustively</li>' +
+      '<li>Itzkowitz, Itzkowitz &amp; Rothbort (2016) found this same pattern drives real stock turnover and valuations</li>' +
+    '</ul></div>' +
+    '<div class="note-box"><strong>Note:</strong> Each student is randomly assigned to see stocks in alphabetical or randomized order. ' +
+      'With enough responses, the alphabetical group should show a front-loaded distribution &mdash; even though all students saw the exact same stocks.</div>';
+}
+</script>
+</body>
+</html>
